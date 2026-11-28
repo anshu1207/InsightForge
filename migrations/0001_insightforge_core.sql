@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS workspaces (id BIGSERIAL PRIMARY KEY, user_id TEXT NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS idx_workspaces_user ON workspaces(user_id, updated_at DESC);
+CREATE TABLE IF NOT EXISTS datasets (id BIGSERIAL PRIMARY KEY, user_id TEXT NOT NULL, workspace_id BIGINT REFERENCES workspaces(id) ON DELETE CASCADE, name TEXT NOT NULL, source_name TEXT NOT NULL, file_type TEXT NOT NULL, row_count INTEGER NOT NULL DEFAULT 0, column_count INTEGER NOT NULL DEFAULT 0, columns_json JSONB NOT NULL DEFAULT '[]'::jsonb, sample_json JSONB NOT NULL DEFAULT '[]'::jsonb, profile_json JSONB NOT NULL DEFAULT '{}'::jsonb, storage_key TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS idx_datasets_user ON datasets(user_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS analysis_runs (id BIGSERIAL PRIMARY KEY, user_id TEXT NOT NULL, dataset_id BIGINT REFERENCES datasets(id) ON DELETE CASCADE, analysis_type TEXT NOT NULL, title TEXT NOT NULL, result_json JSONB NOT NULL DEFAULT '{}'::jsonb, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS idx_analysis_user ON analysis_runs(user_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS dashboards (id BIGSERIAL PRIMARY KEY, user_id TEXT NOT NULL, workspace_id BIGINT REFERENCES workspaces(id) ON DELETE CASCADE, name TEXT NOT NULL, config_json JSONB NOT NULL DEFAULT '{}'::jsonb, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS idx_dashboards_user ON dashboards(user_id, updated_at DESC);

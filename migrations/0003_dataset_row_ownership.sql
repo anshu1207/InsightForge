@@ -1,0 +1,2 @@
+ALTER TABLE dataset_rows ADD COLUMN IF NOT EXISTS user_id TEXT NOT NULL DEFAULT current_setting('hatchable.user_id'::text, true);
+CREATE INDEX IF NOT EXISTS idx_dataset_rows_owner_dataset ON dataset_rows(user_id,dataset_id,row_index);

@@ -1,0 +1,10 @@
+import { db } from 'hatchable';
+export const access='user';
+export const methods=['GET','POST','PATCH','DELETE'];
+export default async function(req,res){
+ const uid=String(req.user.id);
+ if(req.method==='GET'){const r=await db.query('SELECT id,name,description,created_at,updated_at FROM workspaces WHERE user_id=$1 ORDER BY updated_at DESC',[uid]);return res.json({workspaces:r.rows})}
+ if(req.method==='POST'){const b=req.body||{},name=String(b.name||'My workspace').trim().slice(0,100),description=String(b.description||'').slice(0,500);if(!name)return res.status(400).json({error:'Workspace name is required'});const r=await db.query('INSERT INTO workspaces(user_id,name,description) VALUES($1,$2,$3) RETURNING id,name,description,created_at,updated_at',[uid,name,description]);return res.status(201).json({workspace:r.rows[0]})}
+ if(req.method==='PATCH'){const b=req.body||{},id=Number(b.id),name=String(b.name||'').trim().slice(0,100),description=String(b.description||'').slice(0,500);if(!Number.isSafeInteger(id)||!name)return res.status(400).json({error:'Valid workspace id and name required'});const r=await db.query('UPDATE workspaces SET name=$1,description=$2,updated_at=now() WHERE id=$3 AND user_id=$4 RETURNING id,name,description,updated_at',[name,description,id,uid]);return r.rows[0]?res.json({workspace:r.rows[0]}):res.status(404).json({error:'Workspace not found'})}
+ if(req.method==='DELETE'){const id=Number(req.query?.id);if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'Invalid workspace id'});const counts=await db.query('SELECT (SELECT COUNT(*) FROM datasets WHERE workspace_id=$1 AND user_id=$2) AS datasets,(SELECT COUNT(*) FROM dashboards WHERE workspace_id=$1 AND user_id=$2) AS dashboards',[id,uid]);if(Number(counts.rows[0].datasets)||Number(counts.rows[0].dashboards))return res.status(409).json({error:'Workspace is not empty. Move or delete its datasets and dashboards first.'});const r=await db.query('DELETE FROM workspaces WHERE id=$1 AND user_id=$2 RETURNING id',[id,uid]);return r.rowCount?res.json({ok:true}):res.status(404).json({error:'Workspace not found'})}
+}
